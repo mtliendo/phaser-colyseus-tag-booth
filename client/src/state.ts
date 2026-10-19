@@ -1,3 +1,4 @@
+import { SPEED_NORMAL } from "@tag/shared";
 export type SyncedPlayer = {
   sessionId: string;
   authSub: string;
@@ -59,7 +60,7 @@ export function describeRules(rules: SyncedRules | undefined): string {
   const parts = [
     rules.taggingOn ? "Tagging ON" : "Tagging OFF",
     rules.noTagBacks ? "No tag-backs" : "Tag-backs OK",
-    rules.playerSpeed > 300 ? "Speed boost" : "Normal speed",
+    rules.playerSpeed > SPEED_NORMAL ? "Speed boost" : "Normal speed",
   ];
   return parts.join(" · ");
 }

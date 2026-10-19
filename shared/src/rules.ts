@@ -29,7 +29,7 @@ export type RulesConfig = {
 export const DEFAULT_RULES: RulesConfig = {
   roundDurationMs: 90_000,
   tagBackImmunityMs: 1_500,
-  playerSpeed: 300,
+  playerSpeed: 240,
   tagRadius: 40,
   playerRadius: 16,
   allowTag: true,
@@ -45,5 +45,5 @@ export const DEV_RULES: Partial<RulesConfig> = {
 
 /** Local (non-FGA) rules the host may patch with `setRule`. */
 export const LIVE_RULE_KEYS = ["playerSpeed", "tagRadius", "tagBackImmunityMs"] as const;
-export const SPEED_NORMAL = 300;
-export const SPEED_BOOST = 460;
+export const SPEED_NORMAL = 240;
+export const SPEED_BOOST = 360;

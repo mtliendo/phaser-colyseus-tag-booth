@@ -1,9 +1,9 @@
 /** Authoritative arena. Server and both Phaser views share these numbers. */
 export const ARENA = {
-  // Booth build: 2x the starter (960x540) in each direction, 4x the area, for ~60 players.
-  width: 1920,
-  height: 1080,
-  spawnPadding: 48,
+  // Booth build sized for 3-8 players (typically 3-5): 1200x675, still 16:9.
+  width: 1200,
+  height: 675,
+  spawnPadding: 40,
 } as const;
 
 export type Obstacle = {
@@ -14,21 +14,15 @@ export type Obstacle = {
   height: number;
 };
 
-/** Axis-aligned obstacles. Coordinates are top-left. */
+/** Axis-aligned obstacles. Coordinates are top-left. Gaps are all >= 3 player widths. */
 export const OBSTACLES: Obstacle[] = [
-  // Starter layout scaled 2x…
-  { id: "mid-block", x: 840, y: 420, width: 240, height: 240 },
-  { id: "left-bar", x: 280, y: 160, width: 320, height: 56 },
-  { id: "right-bar", x: 1320, y: 864, width: 320, height: 56 },
-  { id: "top-pillar", x: 1440, y: 180, width: 72, height: 260 },
-  { id: "bottom-pillar", x: 380, y: 620, width: 72, height: 260 },
-  // …plus a few extra hiding spots for a bigger crowd.
-  { id: "nw-cube", x: 760, y: 140, width: 96, height: 96 },
-  { id: "se-cube", x: 1064, y: 844, width: 96, height: 96 },
-  { id: "w-cube", x: 120, y: 470, width: 96, height: 96 },
-  { id: "e-cube", x: 1700, y: 514, width: 96, height: 96 },
-  { id: "sw-bar", x: 640, y: 940, width: 220, height: 40 },
-  { id: "ne-bar", x: 1060, y: 100, width: 220, height: 40 },
+  { id: "mid-block", x: 540, y: 278, width: 120, height: 120 },
+  { id: "nw-bar", x: 170, y: 120, width: 200, height: 36 },
+  { id: "se-bar", x: 830, y: 520, width: 200, height: 36 },
+  { id: "ne-pillar", x: 900, y: 110, width: 44, height: 160 },
+  { id: "sw-pillar", x: 256, y: 405, width: 44, height: 160 },
+  { id: "w-cube", x: 80, y: 300, width: 60, height: 60 },
+  { id: "e-cube", x: 1060, y: 315, width: 60, height: 60 },
 ];
 
 export const PLAYER_COLORS = [

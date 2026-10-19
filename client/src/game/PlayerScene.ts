@@ -21,6 +21,8 @@ export class PlayerScene extends Phaser.Scene {
 
   create(): void {
     drawBackground(this, ARENA.width, ARENA.height);
+    this.cameras.main.setBounds(0, 0, ARENA.width, ARENA.height);
+    this.cameras.main.setZoom(1.2);
   }
 
   update(): void {
@@ -39,7 +41,6 @@ export class PlayerScene extends Phaser.Scene {
     const me = this.snapshot.players.find((p) => p.sessionId === this.snapshot.me);
     if (me) {
       this.cameras.main.centerOn(me.x, me.y);
-      this.cameras.main.setZoom(1.35);
     }
   }
 }
