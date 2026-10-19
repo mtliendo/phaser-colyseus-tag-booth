@@ -4,7 +4,16 @@ import { displayName, guestIdFromSession, initAuth, isGuestMode, login, renderAu
 import { createHostRoom, formatClock } from "../colyseus";
 import { createGame } from "../game/createGame";
 import { HostScene } from "../game/HostScene";
-import { hexColor, listPlayers, type SyncedObstacle, type SyncedPlayer, type SyncedScore } from "../state";
+import { ARENA, SPEED_BOOST, SPEED_NORMAL } from "@tag/shared";
+import {
+  hexColor,
+  listPlayers,
+  type SyncedObstacle,
+  type SyncedPlayer,
+  type SyncedRules,
+  type SyncedScore,
+  type SyncedState,
+} from "../state";
 
 const actions = must("#auth-actions");
 const statusEl = must("#host-status");
@@ -21,6 +30,8 @@ const startBtn = must<HTMLButtonElement>("#start-btn");
 const lobbyError = must("#lobby-error");
 const itBanner = must("#it-banner");
 const scoreboard = must("#scoreboard");
+const rulesPanels = [...document.querySelectorAll<HTMLElement>("[data-rules-panel]")];
+const fgaHuds = [must("#fga-hud"), must("#fga-hud-lobby")];
 
 const session = await initAuth();
 renderAuthActions(session, actions);
@@ -63,19 +74,86 @@ startBtn.addEventListener("click", () => {
 room.onError((code, message) => {
   showError(new Error(`${code}: ${message}`));
 });
+room.onMessage("ruleError", (msg: { message?: string }) => {
+  showError(new Error(msg?.message ?? "Rule change failed"));
+});
+
+function sendRule(type: string, payload: unknown): void {
+  try {
+    room.send(type, payload);
+  } catch (error) {
+    showError(error);
+  }
+}
+
+function renderRules(rules: SyncedRules | undefined): void {
+  if (!rules) return;
+  const toggles: Array<{ label: string; on: boolean; flip: () => void }> = [
+    {
+      label: rules.taggingOn ? "Tagging: ON" : "Tagging: OFF",
+      on: rules.taggingOn,
+      flip: () => sendRule("setFgaRule", { rule: "tagging_on", on: !rules.taggingOn }),
+    },
+    {
+      label: rules.noTagBacks ? "No tag-backs: ON" : "No tag-backs: OFF",
+      on: rules.noTagBacks,
+      flip: () => sendRule("setFgaRule", { rule: "no_tagbacks", on: !rules.noTagBacks }),
+    },
+    {
+      label: rules.playerSpeed > SPEED_NORMAL ? "Speed boost: ON" : "Speed boost: OFF",
+      on: rules.playerSpeed > SPEED_NORMAL,
+      flip: () =>
+        sendRule("setRule", {
+          key: "playerSpeed",
+          value: rules.playerSpeed > SPEED_NORMAL ? SPEED_NORMAL : SPEED_BOOST,
+        }),
+    },
+  ];
+  for (const panel of rulesPanels) {
+    panel.replaceChildren();
+    for (const t of toggles) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `btn ${t.on ? "on" : "off"}`;
+      b.textContent = t.label;
+      b.addEventListener("click", t.flip);
+      panel.append(b);
+    }
+  }
+}
+
+function renderFga(state: SyncedState): void {
+  for (const hud of fgaHuds) {
+    hud.replaceChildren();
+    const mode = document.createElement("div");
+    mode.innerHTML = `<strong>Auth0 FGA</strong> · ${escapeHtml(state.fgaMode || "…")}`;
+    const counts = document.createElement("div");
+    counts.textContent = `${state.fgaChecks ?? 0} checks · ${state.fgaAllows ?? 0} allow · ${state.fgaDenies ?? 0} deny · ${state.fgaWrites ?? 0} tuple writes`;
+    hud.append(mode, counts);
+    if (state.fgaLast) {
+      const last = document.createElement("div");
+      last.className = state.fgaLast.includes("DENY") ? "deny" : "allow";
+      last.textContent = state.fgaLast;
+      hud.append(last);
+    }
+  }
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
 
 const scene = new HostScene();
 let game: ReturnType<typeof createGame> | undefined;
 
 room.onStateChange(() => {
-  const state = room.state as {
-    phase: string;
-    remainingMs: number;
-    itSessionId: string;
+  const state = room.state as SyncedState & {
     players: Map<string, SyncedPlayer>;
     obstacles: SyncedObstacle[];
     scores: SyncedScore[];
   };
+  renderRules(state.rules);
+  renderFga(state);
   const players = listPlayers(state);
   renderPlayerList(playerList, players);
   renderPlayerList(liveList, players);
@@ -96,7 +174,7 @@ room.onStateChange(() => {
     itBanner.textContent = it ? `${it.nickname} is IT` : "No one is IT";
     itBanner.classList.toggle("is-it", Boolean(it));
     if (!game) {
-      game = createGame("game-container", scene);
+      game = createGame("game-container", scene, { width: ARENA.width, height: ARENA.height });
     }
     scene.setSnapshot(players, [...state.obstacles]);
   } else if (state.phase === "results") {
@@ -127,6 +205,15 @@ function renderPlayerList(list: HTMLElement, players: SyncedPlayer[]): void {
     name.append(dot, document.createTextNode(player.nickname + (player.connected ? "" : " (away)")));
     const extra = document.createElement("span");
     extra.textContent = player.isIt ? "IT" : formatMs(player.timeItMs);
+    const shield = document.createElement("button");
+    shield.type = "button";
+    shield.className = `btn shield-btn ${player.shielded ? "on" : ""}`;
+    shield.textContent = player.shielded ? "🛡 on" : "🛡";
+    shield.title = "Shield (FGA tuple player#shielded)";
+    shield.addEventListener("click", () =>
+      sendRule("setShield", { sessionId: player.sessionId, on: !player.shielded }),
+    );
+    extra.append(shield);
     li.append(name, extra);
     list.append(li);
   }

@@ -12,7 +12,11 @@ import {
   type JoinOptions,
   type SetNicknameMessage,
   type SetRuleMessage,
+  type SetFgaRuleMessage,
+  type SetShieldMessage,
+  LIVE_RULE_KEYS,
 } from "@tag/shared";
+import { FGA_RULES, RoomFga } from "../fga/RoomFga.js";
 import { verifyJoinToken, type AuthIdentity } from "../auth/verifyToken.js";
 import { canTag } from "../rules/canTag.js";
 import { moveWithCollisions, randomSpawn } from "../sim/physics.js";
@@ -40,13 +44,16 @@ type Occupant = {
  * state. Tag permission is exclusively `canTag()` in ../rules/canTag.ts.
  */
 export class TagRoom extends Room<{ state: TagRoomState }> {
-  maxClients = 12;
+  maxClients = 64; // booth crowd (~60 players + host); load-tested to 75
   state = new TagRoomState();
 
   private occupants = new Map<string, Occupant>();
   private colorCursor = 0;
+  private fga!: RoomFga;
 
   onCreate(): void {
+    this.fga = new RoomFga(this.roomId, () => this.syncFgaStats());
+    this.state.fgaMode = this.fga.modeLabel();
     this.state.phase = RoomPhase.lobby;
     this.state.hostSessionId = "";
     this.state.itSessionId = "";
@@ -76,7 +83,13 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
       this.onSetNickname(client, message);
     });
     this.onMessage(MessageType.setRule, (client, message: SetRuleMessage) => {
-      this.onSetRule(client, message);
+      void this.onSetRule(client, message);
+    });
+    this.onMessage(MessageType.setFgaRule, (client, message: SetFgaRuleMessage) => {
+      void this.onSetFgaRule(client, message);
+    });
+    this.onMessage(MessageType.setShield, (client, message: SetShieldMessage) => {
+      void this.onSetShield(client, message);
     });
 
     this.setSimulationInterval((delta) => this.tick(delta), TICK_MS);
@@ -108,6 +121,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
       }
       this.state.hostSessionId = client.sessionId;
       this.occupants.set(client.sessionId, { role: "host", authSub: auth.sub, input: { dx: 0, dy: 0 } });
+      this.fga.addHost(auth.sub);
       return;
     }
 
@@ -141,6 +155,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     player.connected = true;
     player.immuneUntilMs = 0;
     player.timeItMs = 0;
+    player.shielded = false;
 
     const occupied = [...this.state.players.values()].map((p) => ({ x: p.x, y: p.y }));
     const spawn = randomSpawn(this.state.rules.playerRadius, OBSTACLES, occupied);
@@ -149,6 +164,11 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
 
     this.state.players.set(client.sessionId, player);
     this.occupants.set(client.sessionId, { role: "player", authSub: auth.sub, input: { dx: 0, dy: 0 } });
+    this.fga.addPlayer(auth.sub);
+  }
+
+  onDispose(): void {
+    this.fga.dispose();
   }
 
   async onLeave(client: Client, code?: number): Promise<void> {
@@ -224,6 +244,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     it.isIt = true;
     this.state.itSessionId = it.sessionId;
     it.immuneUntilMs = Date.now() + this.state.rules.tagBackImmunityMs;
+    this.fga.setIt(it.authSub);
 
     this.state.phase = RoomPhase.playing;
     this.state.remainingMs = this.state.rules.roundDurationMs;
@@ -237,27 +258,69 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
   }
 
   /**
-   * Host live-rule extension point. Disabled until `rules.allowLiveRuleChanges`
-   * is true (the later OpenFGA / host-controls agent should flip that flag
-   * and optionally authorize the key here).
+   * Host live rules (local physics knobs). FGA-backed rules go through
+   * `setFgaRule` / `setShield` below. Host-only, authorized by FGA
+   * `room#can_change_rules`.
    */
-  private onSetRule(client: Client, message: SetRuleMessage): void {
-    if (client.sessionId !== this.state.hostSessionId) {
-      throw new ServerError(403, "Only the host can change rules");
-    }
-    if (!this.state.rules.allowLiveRuleChanges) {
-      throw new ServerError(403, "Live rule changes are disabled in this starter");
-    }
+  private async onSetRule(client: Client, message: SetRuleMessage): Promise<void> {
+    if (!(await this.authorizeHost(client))) return;
+    if (!this.state.rules.allowLiveRuleChanges) return;
     const key = message?.key;
     const value = message?.value;
-    if (typeof key !== "string" || !(key in this.state.rules)) {
-      throw new ServerError(400, "Unknown rule");
+    if (typeof key !== "string" || !(LIVE_RULE_KEYS as readonly string[]).includes(key)) {
+      client.send("ruleError", { message: "Unknown rule" });
+      return;
     }
-    const current = (this.state.rules as unknown as Record<string, unknown>)[key];
-    if (typeof current !== typeof value) {
-      throw new ServerError(400, "Rule type mismatch");
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 5000) {
+      client.send("ruleError", { message: "Rule value out of range" });
+      return;
     }
     (this.state.rules as unknown as Record<string, unknown>)[key] = value;
+  }
+
+  private async onSetFgaRule(client: Client, message: SetFgaRuleMessage): Promise<void> {
+    if (!(await this.authorizeHost(client))) return;
+    const rule = message?.rule;
+    if (!FGA_RULES.includes(rule)) {
+      client.send("ruleError", { message: "Unknown FGA rule" });
+      return;
+    }
+    const on = Boolean(message?.on);
+    await this.fga.setRule(rule, on);
+    if (rule === "tagging_on") this.state.rules.taggingOn = on;
+    if (rule === "no_tagbacks") this.state.rules.noTagBacks = on;
+  }
+
+  private async onSetShield(client: Client, message: SetShieldMessage): Promise<void> {
+    if (!(await this.authorizeHost(client))) return;
+    const player = this.state.players.get(String(message?.sessionId ?? ""));
+    if (!player) return;
+    const on = Boolean(message?.on);
+    await this.fga.setShield(player.authSub, on);
+    player.shielded = on;
+  }
+
+  /** Host session + FGA `can_change_rules` on the room. */
+  private async authorizeHost(client: Client): Promise<boolean> {
+    const occupant = this.occupants.get(client.sessionId);
+    if (client.sessionId !== this.state.hostSessionId || !occupant) {
+      client.send("ruleError", { message: "Only the host can change rules" });
+      return false;
+    }
+    const ok = await this.fga.canChangeRules(occupant.authSub);
+    if (!ok) client.send("ruleError", { message: "FGA denied can_change_rules" });
+    return ok;
+  }
+
+  private syncFgaStats(): void {
+    if (!this.fga) return;
+    const s = this.fga.stats;
+    this.state.fgaMode = this.fga.modeLabel();
+    this.state.fgaChecks = s.checks;
+    this.state.fgaAllows = s.allows;
+    this.state.fgaDenies = s.denies;
+    this.state.fgaWrites = s.writes;
+    this.state.fgaLast = s.last;
   }
 
   private tick(delta: number): void {
@@ -303,7 +366,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     }
 
     for (const target of this.state.players.values()) {
-      if (!canTag(it, target, { nowMs, state: this.state })) continue;
+      if (!canTag(it, target, { nowMs, state: this.state, fga: this.fga })) continue;
       this.transferIt(it, target, nowMs);
       break;
     }
@@ -316,6 +379,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     const immune = nowMs + this.state.rules.tagBackImmunityMs;
     tagger.immuneUntilMs = immune;
     target.immuneUntilMs = immune;
+    this.fga.recordTag(tagger.authSub, target.authSub);
   }
 
   private reassignIt(): void {
@@ -325,6 +389,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     }
     if (!next) {
       this.state.itSessionId = "";
+      this.fga.setIt(null);
       if (this.state.phase === RoomPhase.playing) {
         this.finishRound();
       }
@@ -333,6 +398,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     next.isIt = true;
     this.state.itSessionId = next.sessionId;
     next.immuneUntilMs = Date.now() + this.state.rules.tagBackImmunityMs;
+    this.fga.setIt(next.authSub);
   }
 
   private finishRound(): void {
@@ -376,6 +442,8 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     rules.allowTag = DEFAULT_RULES.allowTag;
     rules.allowLiveRuleChanges = DEFAULT_RULES.allowLiveRuleChanges;
     rules.minPlayersToStart = DEFAULT_RULES.minPlayersToStart;
+    rules.taggingOn = DEFAULT_RULES.taggingOn;
+    rules.noTagBacks = DEFAULT_RULES.noTagBacks;
     return rules;
   }
 }

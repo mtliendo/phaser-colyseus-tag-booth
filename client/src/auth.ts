@@ -25,7 +25,8 @@ function authConfig() {
     domain: import.meta.env.VITE_AUTH0_DOMAIN,
     clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
     audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-    connection: import.meta.env.VITE_AUTH0_CONNECTION || "email",
+    // Unset = Universal Login picks (booth: Google + username/password).
+    connection: import.meta.env.VITE_AUTH0_CONNECTION || undefined,
   };
 }
 
@@ -128,6 +129,8 @@ async function ensureAuth0(): Promise<Auth0Client> {
     domain,
     clientId,
     useRefreshTokens: true,
+    // Persist across reloads: Google dev keys can't do silent auth via iframe.
+    cacheLocation: "localstorage",
     authorizationParams: {
       redirect_uri: window.location.origin,
       audience,
@@ -211,7 +214,7 @@ export async function login(): Promise<void> {
     authorizationParams: {
       redirect_uri: window.location.origin,
       audience,
-      connection,
+      ...(connection ? { connection } : {}),
       scope: "openid profile email offline_access",
     },
     appState: { returnTo: window.location.pathname + window.location.search },

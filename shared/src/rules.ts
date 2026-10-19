@@ -20,19 +20,30 @@ export type RulesConfig = {
   allowLiveRuleChanges: boolean;
   /** Minimum players required to start a round. */
   minPlayersToStart: number;
+  /** Mirror of the FGA rule tuple room#tagging_on@user:* (display only; FGA decides). */
+  taggingOn: boolean;
+  /** Mirror of the FGA rule tuple room#no_tagbacks@user:* (display only; FGA decides). */
+  noTagBacks: boolean;
 };
 
 export const DEFAULT_RULES: RulesConfig = {
   roundDurationMs: 120_000,
   tagBackImmunityMs: 1_500,
-  playerSpeed: 220,
+  playerSpeed: 300,
   tagRadius: 40,
   playerRadius: 16,
   allowTag: true,
-  allowLiveRuleChanges: false,
+  allowLiveRuleChanges: true,
   minPlayersToStart: 2,
+  taggingOn: true,
+  noTagBacks: false,
 };
 
 export const DEV_RULES: Partial<RulesConfig> = {
   // Keep the same gameplay; the sim script uses a shorter wait, not a shorter round.
 };
+
+/** Local (non-FGA) rules the host may patch with `setRule`. */
+export const LIVE_RULE_KEYS = ["playerSpeed", "tagRadius", "tagBackImmunityMs"] as const;
+export const SPEED_NORMAL = 300;
+export const SPEED_BOOST = 460;

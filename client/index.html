@@ -22,13 +22,14 @@
       </header>
 
       <main class="hero">
-        <p class="eyebrow">Focus Otter starter · Phaser 4 + Colyseus</p>
+        <p class="eyebrow">Auth0 booth · Phaser 4 + Colyseus + Auth0 FGA</p>
         <h1>Phones are controllers.<br />The laptop is the arena.</h1>
         <p class="lede">
           A reusable multiplayer tag game: one host screen shows the map, every
           phone joins with a QR code, and the Colyseus server decides who is
-          <em>it</em>. Built so a later talk can drop OpenFGA checks into
-          <code>canTag()</code> and flip rules mid-round.
+          <em>it</em>. Every tag is an <strong>Auth0 FGA</strong> check, and the
+          host flips the rules mid-round (shields, tagging off, no tag-backs)
+          by writing tuples.
         </p>
         <div class="cta-row" id="cta-row"></div>
       </main>
@@ -38,8 +39,8 @@
         <ol class="steps">
           <li>
             <strong>Host</strong> opens <code>/host</code> on a laptop and
-            creates a room. Guest mode skips login; Auth0 passwordless is still
-            wired for later.
+            creates a room. Everyone signs in with Auth0
+            (Google or email + password).
           </li>
           <li>
             <strong>Players</strong> scan the QR code, pick a nickname, and

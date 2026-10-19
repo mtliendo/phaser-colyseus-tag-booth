@@ -27,6 +27,7 @@ export function upsertPlayerSprite(
   sprites: Map<string, Phaser.GameObjects.Container>,
   player: SyncedPlayer,
   highlight = false,
+  labelPx = 12,
 ): void {
   let container = sprites.get(player.sessionId);
   if (!container) {
@@ -34,16 +35,20 @@ export function upsertPlayerSprite(
     const ring = scene.add.circle(0, 0, 20, 0xf43f5e, 0);
     ring.setStrokeStyle(3, 0xf43f5e, 1);
     ring.setVisible(false);
+    const shield = scene.add.circle(0, 0, 25, 0x38bdf8, 0);
+    shield.setStrokeStyle(3, 0x38bdf8, 1);
+    shield.setVisible(false);
     const label = scene.add
       .text(0, 24, player.nickname, {
         fontFamily: "sans-serif",
-        fontSize: "12px",
+        fontSize: `${labelPx}px`,
         color: "#e2e8f0",
       })
       .setOrigin(0.5, 0);
-    container = scene.add.container(player.x, player.y, [ring, body, label]);
+    container = scene.add.container(player.x, player.y, [shield, ring, body, label]);
     container.setData("body", body);
     container.setData("ring", ring);
+    container.setData("shield", shield);
     container.setData("label", label);
     sprites.set(player.sessionId, container);
   }
@@ -52,8 +57,11 @@ export function upsertPlayerSprite(
   container.setAlpha(player.connected ? 1 : 0.35);
   const ring = container.getData("ring") as Phaser.GameObjects.Arc;
   ring.setVisible(player.isIt);
+  (container.getData("shield") as Phaser.GameObjects.Arc).setVisible(Boolean(player.shielded));
   const label = container.getData("label") as Phaser.GameObjects.Text;
-  label.setText(player.isIt ? `${player.nickname} · IT` : player.nickname);
+  label.setText(
+    player.isIt ? `${player.nickname} · IT` : player.shielded ? `${player.nickname} 🛡` : player.nickname,
+  );
   if (highlight) {
     container.setScale(1.15);
   }
