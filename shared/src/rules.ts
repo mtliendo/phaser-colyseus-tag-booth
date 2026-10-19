@@ -4,7 +4,7 @@
  * inside `canTag()` before applying a tag.
  */
 export type RulesConfig = {
-  /** Round length in milliseconds. Default: 2 minutes. */
+  /** Round length in milliseconds. Default: 90 seconds. */
   roundDurationMs: number;
   /** After a successful tag, neither player can tag again until this elapses. */
   tagBackImmunityMs: number;
@@ -27,7 +27,7 @@ export type RulesConfig = {
 };
 
 export const DEFAULT_RULES: RulesConfig = {
-  roundDurationMs: 120_000,
+  roundDurationMs: 90_000,
   tagBackImmunityMs: 1_500,
   playerSpeed: 300,
   tagRadius: 40,
