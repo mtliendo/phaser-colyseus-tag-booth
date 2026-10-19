@@ -382,3 +382,17 @@ h2 { margin: 0 0 0.8rem; }
 @media (max-width: 900px) {
   .host-lobby.booth, .sim-row { grid-template-columns: 1fr; }
 }
+.talk-callout {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 1.2rem; row-gap: 0.15rem; align-items: baseline;
+  padding: 0.9rem 1.2rem; border-radius: 14px;
+  background: linear-gradient(90deg, rgba(235,84,36,0.18), rgba(168,85,247,0.18));
+  border: 1px solid rgba(235,84,36,0.45);
+}
+.talk-kicker { grid-row: span 3; align-self: center; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: clamp(0.8rem, 1vw, 1.1rem); color: var(--a0-2, #ff7a45); max-width: 11ch; padding-right: 1rem; border-right: 2px solid rgba(235,84,36,0.5); line-height: 1.2; }
+.talk-title { font-weight: 800; color: #fff; font-size: clamp(1.2rem, 1.8vw, 2.1rem); }
+.talk-when { color: #ffd2bf; font-weight: 600; font-size: clamp(0.9rem, 1.15vw, 1.35rem); }
+.talk-line { color: #d7dcf0; font-size: clamp(0.85rem, 1vw, 1.15rem); }
+.talk-callout.compact { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.8rem; padding: 0.6rem 0.8rem; }
+.talk-callout.compact .talk-kicker { max-width: none; font-size: 0.7rem; }
+.talk-callout.compact .talk-title { font-size: 1.05rem; }
+.talk-callout.compact .talk-when { font-size: 0.85rem; }
