@@ -86,8 +86,14 @@ function sendRule(type: string, payload: unknown): void {
   }
 }
 
+let lastRulesSig = "";
 function renderRules(rules: SyncedRules | undefined): void {
   if (!rules) return;
+  // Only rebuild when a rule changes. State patches arrive ~20x/s during a round,
+  // and rebuilding every patch swaps the buttons out from under the host's click.
+  const rulesSig = `${rules.taggingOn}|${rules.noTagBacks}|${rules.playerSpeed}`;
+  if (rulesSig === lastRulesSig) return;
+  lastRulesSig = rulesSig;
   const toggles: Array<{ label: string; on: boolean; flip: () => void }> = [
     {
       label: rules.taggingOn ? "Tagging: ON" : "Tagging: OFF",
@@ -188,7 +194,21 @@ room.onStateChange(() => {
   }
 });
 
+const listSigs = new WeakMap<HTMLElement, string>();
 function renderPlayerList(list: HTMLElement, players: SyncedPlayer[]): void {
+  // Rebuild only when the roster/IT/shield state changes; otherwise just update the
+  // time text in place so the shield buttons stay clickable mid-round.
+  const sig = players
+    .map((p) => [p.sessionId, p.nickname, p.connected, p.isIt, p.shielded, p.color].join(","))
+    .join("|");
+  if (listSigs.get(list) === sig && players.length > 0) {
+    for (const player of players) {
+      const t = list.querySelector<HTMLElement>(`[data-time="${CSS.escape(player.sessionId)}"]`);
+      if (t) t.textContent = player.isIt ? "IT" : formatMs(player.timeItMs);
+    }
+    return;
+  }
+  listSigs.set(list, sig);
   list.replaceChildren();
   if (players.length === 0) {
     const empty = document.createElement("li");
@@ -204,7 +224,10 @@ function renderPlayerList(list: HTMLElement, players: SyncedPlayer[]): void {
     dot.style.background = hexColor(player.color);
     name.append(dot, document.createTextNode(player.nickname + (player.connected ? "" : " (away)")));
     const extra = document.createElement("span");
-    extra.textContent = player.isIt ? "IT" : formatMs(player.timeItMs);
+    const time = document.createElement("span");
+    time.dataset.time = player.sessionId;
+    time.textContent = player.isIt ? "IT" : formatMs(player.timeItMs);
+    extra.append(time);
     const shield = document.createElement("button");
     shield.type = "button";
     shield.className = `btn shield-btn ${player.shielded ? "on" : ""}`;
