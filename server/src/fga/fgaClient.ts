@@ -35,6 +35,14 @@ export function fgaMode(): FgaMode {
   return "local";
 }
 
+/** Why we're in local mode, for the host HUD and /health. */
+export function localReason(): string {
+  if (env("FGA_MODE") === "local") return "FGA_MODE=local";
+  if (!env("FGA_STORE_ID")) return "no FGA store configured";
+  if (!env("FGA_CLIENT_ID") || !env("FGA_CLIENT_SECRET")) return "FGA_CLIENT_ID/SECRET not set";
+  return "FGA unavailable";
+}
+
 const here = dirname(fileURLToPath(import.meta.url));
 const MODEL_PATH = resolve(here, "../../fga/model.json");
 
@@ -44,7 +52,7 @@ let ready: Promise<void> | null = null;
 let lastError: string | null = null;
 
 export function fgaStatus(): { mode: FgaMode; modelId: string | null; ready: boolean; error: string | null } {
-  return { mode: fgaMode(), modelId, ready: Boolean(client && modelId), error: lastError };
+  return { mode: fgaMode(), modelId, ready: Boolean(client && modelId), error: lastError ?? (fgaMode() === "local" ? localReason() : null) };
 }
 
 function buildClient(): OpenFgaClient {

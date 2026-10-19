@@ -1,5 +1,5 @@
 import type { TupleKey } from "@openfga/sdk";
-import { fgaCheck, fgaMode, fgaWrite, initFga, remoteReady, takeCheckToken } from "./fgaClient.js";
+import { fgaCheck, fgaMode, fgaWrite, initFga, localReason, remoteReady, takeCheckToken } from "./fgaClient.js";
 
 /** FGA rules the host can flip live. Each is a `room:<id>#<rule>@user:*` tuple. */
 export type FgaRule = "tagging_on" | "no_tagbacks";
@@ -65,8 +65,8 @@ export class RoomFga {
   }
 
   modeLabel(): string {
-    if (this.mode === "local") return "local (no FGA store configured)";
-    return remoteReady() ? this.mode : `${this.mode} (connecting…)`;
+    if (this.mode === "local") return `local rules (${localReason()})`;
+    return remoteReady() ? `${this.mode} · Check + Write live` : `${this.mode} (connecting…)`;
   }
 
   // ---- mirror reads (local evaluator + deny reasons) --------------------
