@@ -220,9 +220,11 @@ h2 { margin: 0 0 0.8rem; }
 }
 .it-status.hot { color: var(--it); }
 
-.play-game { flex: 1; min-height: 180px; }
+.play-game { flex: 1; min-height: 160px; position: relative; }
+.play-game canvas { position: absolute; inset: 0; }
 
 .joystick {
+  flex-shrink: 0;
   width: 148px;
   height: 148px;
   margin: 0.75rem auto 0.25rem;

@@ -1,6 +1,7 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "server/Dockerfile"
+watchPatterns = ["server/**", "shared/**", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "railway.toml"]
 
 [deploy]
 healthcheckPath = "/health"

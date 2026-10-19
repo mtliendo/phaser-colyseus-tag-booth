@@ -22,7 +22,18 @@ export class PlayerScene extends Phaser.Scene {
   create(): void {
     drawBackground(this, ARENA.width, ARENA.height);
     this.cameras.main.setBounds(0, 0, ARENA.width, ARENA.height);
-    this.cameras.main.setZoom(1.2);
+    this.fitZoom();
+    this.scale.on("resize", () => this.fitZoom());
+  }
+
+  /** Show ~VIEW_H world units vertically, never more than the arena in either axis. */
+  private fitZoom(): void {
+    const { width, height } = this.scale.gameSize;
+    if (!width || !height) return;
+    const VIEW_H = 460;
+    const zoom = Math.max(height / VIEW_H, width / ARENA.width, height / ARENA.height);
+    this.cameras.main.setSize(width, height);
+    this.cameras.main.setZoom(zoom);
   }
 
   update(): void {

@@ -97,7 +97,7 @@ function onJoined(room: Room): void {
   statusEl.textContent = `Room ${room.roomId}`;
 
   const scene = new PlayerScene();
-  const game = createGame("game-container", scene);
+  const game = createGame("game-container", scene, undefined, true);
   let axis = { dx: 0, dy: 0 };
   attachJoystick(joystickEl, (next) => {
     axis = next;
