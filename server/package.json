@@ -12,6 +12,7 @@
   "dependencies": {
     "@colyseus/schema": "^5.0.41",
     "@colyseus/ws-transport": "^0.18.4",
+    "@openfga/sdk": "^0.9.7",
     "@tag/shared": "workspace:*",
     "colyseus": "^0.18.9",
     "dotenv": "^16.6.1",

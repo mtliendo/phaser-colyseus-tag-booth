@@ -1,33 +1,36 @@
+import type { RoomFga } from "../fga/RoomFga.js";
 import type { PlayerState, TagRoomState } from "../rooms/schema.js";
 
 export type TagDecisionContext = {
   nowMs: number;
   state: TagRoomState;
+  /** Per-room Auth0 FGA gate (see ../fga/RoomFga.ts). */
+  fga: RoomFga;
 };
+
+/** Start asking FGA once the target is this many tag radii away. */
+const PREFETCH_FACTOR = 2.5;
 
 /**
  * SINGLE TAG-DECISION HOOK
  * ------------------------
- * Every "can A tag B?" answer goes through this function. Do not sprinkle
- * extra tag permission checks in the sim loop.
+ * Every "can A tag B?" answer goes through this function.
  *
- * Later extension points (leave these comments):
- *  1. OpenFGA — call a tuple check here (e.g. `can_tag` between tagger and
- *     target, or a room-level `allow_tag` relation) and return false on deny.
- *     Keep the local geometry / immunity / `rules.allowTag` checks either
- *     before or after the FGA call so the room still owns physics.
- *  2. Live rule changes — `state.rules` is already on the synced room state.
- *     A host `setRule` message (gated by `rules.allowLiveRuleChanges`) can
- *     flip `allowTag`, `tagBackImmunityMs`, `tagRadius`, etc. mid-round.
- *     This function already reads those fields; no extra wiring needed once
- *     the host control and/or OpenFGA writer updates `state.rules`.
+ * 1. Local physics first (phase, it, immunity, distance). These run every
+ *    tick and never touch the network.
+ * 2. Auth0 FGA second: `check(user:<tagger sub>, can_tag, player:<room>.<target sub>)`.
+ *    The model (server/fga/model.fga) folds in the live rule tuples the host
+ *    flips from /host: tagging_on, no_tagbacks, and per-player shields.
+ *    Results are cached per rule epoch; checks start a bit before contact so
+ *    the answer is ready when the players touch. Trial limit (20 rps) is
+ *    respected by a global token bucket in ../fga/fgaClient.ts.
  */
 export function canTag(
   tagger: PlayerState,
   target: PlayerState,
   room: TagDecisionContext,
 ): boolean {
-  const { state, nowMs } = room;
+  const { state, nowMs, fga } = room;
   const rules = state.rules;
 
   if (state.phase !== "playing") return false;
@@ -39,18 +42,21 @@ export function canTag(
   if (tagger.sessionId === target.sessionId) return false;
   if (tagger.authSub && tagger.authSub === target.authSub) return false;
 
-  if (nowMs < tagger.immuneUntilMs) return false;
-  if (nowMs < target.immuneUntilMs) return false;
-
   const dx = tagger.x - target.x;
   const dy = tagger.y - target.y;
   const distSq = dx * dx + dy * dy;
   const reach = rules.tagRadius;
-  if (distSq > reach * reach) return false;
+  const far = reach * PREFETCH_FACTOR;
+  if (distSq > far * far) return false;
 
-  // --- OpenFGA hook ---
-  // const allowed = await fga.check({ user: tagger.authSub, relation: "can_tag", object: `player:${target.authSub}` });
-  // if (!allowed) return false;
+  const touching =
+    distSq <= reach * reach && nowMs >= tagger.immuneUntilMs && nowMs >= target.immuneUntilMs;
 
-  return true;
+  // --- Auth0 FGA hook ---
+  return fga.decide(
+    tagger.authSub,
+    target.authSub,
+    { tagger: tagger.nickname, target: target.nickname },
+    !touching,
+  );
 }

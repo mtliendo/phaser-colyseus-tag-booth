@@ -250,3 +250,17 @@ h2 { margin: 0 0 0.8rem; }
   .host-lobby, .arena-wrap { grid-template-columns: 1fr; }
   .hero { padding-top: 2rem; }
 }
+
+/* --- Booth: live rules + FGA HUD --- */
+.rules-panel { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+.rules-panel .btn { font-size: 0.85rem; padding: 0.4rem 0.7rem; }
+.rules-panel .btn.on { background: var(--ok); color: #13200a; border-color: transparent; }
+.rules-panel .btn.off { background: transparent; color: var(--muted); }
+.fga-hud { font-size: 0.8rem; color: var(--muted); line-height: 1.4; margin-top: 0.5rem; }
+.fga-hud strong { color: var(--ink); }
+.fga-hud .deny { color: var(--it); }
+.fga-hud .allow { color: var(--ok); }
+.shield-btn { font-size: 0.75rem; padding: 0.15rem 0.45rem; margin-left: 0.4rem; }
+.shield-btn.on { background: #38bdf8; color: #04202c; border-color: transparent; }
+.rules-line { font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0 0.4rem; text-align: center; }
+.arena-wrap { grid-template-columns: 1fr 300px; }

@@ -32,7 +32,7 @@ export class HostScene extends Phaser.Scene {
     const living = new Set<string>();
     for (const player of this.snapshot.players) {
       living.add(player.sessionId);
-      upsertPlayerSprite(this, this.sprites, player);
+      upsertPlayerSprite(this, this.sprites, player, false, 22);
     }
     pruneSprites(this.sprites, living);
   }

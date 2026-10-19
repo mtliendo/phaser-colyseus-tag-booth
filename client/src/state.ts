@@ -9,6 +9,7 @@ export type SyncedPlayer = {
   connected: boolean;
   immuneUntilMs: number;
   timeItMs: number;
+  shielded?: boolean;
 };
 
 export type SyncedObstacle = {
@@ -36,7 +37,32 @@ export type SyncedState = {
   scores: SyncedScore[];
   mapWidth: number;
   mapHeight: number;
+  rules: SyncedRules;
+  fgaMode: string;
+  fgaChecks: number;
+  fgaAllows: number;
+  fgaDenies: number;
+  fgaWrites: number;
+  fgaLast: string;
 };
+
+export type SyncedRules = {
+  playerSpeed: number;
+  tagRadius: number;
+  tagBackImmunityMs: number;
+  taggingOn: boolean;
+  noTagBacks: boolean;
+};
+
+export function describeRules(rules: SyncedRules | undefined): string {
+  if (!rules) return "";
+  const parts = [
+    rules.taggingOn ? "Tagging ON" : "Tagging OFF",
+    rules.noTagBacks ? "No tag-backs" : "Tag-backs OK",
+    rules.playerSpeed > 300 ? "Speed boost" : "Normal speed",
+  ];
+  return parts.join(" · ");
+}
 
 export function hexColor(value: number): string {
   return `#${value.toString(16).padStart(6, "0")}`;

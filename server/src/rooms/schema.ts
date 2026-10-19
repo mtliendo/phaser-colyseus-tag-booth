@@ -16,6 +16,9 @@ export const RulesState = schema({
   allowTag: t.boolean(),
   allowLiveRuleChanges: t.boolean(),
   minPlayersToStart: t.number(),
+  /** Mirrors of FGA rule tuples so phones can show the live rules. */
+  taggingOn: t.boolean(),
+  noTagBacks: t.boolean(),
 });
 export type RulesState = SchemaType<typeof RulesState>;
 
@@ -41,6 +44,8 @@ export const PlayerState = schema({
   immuneUntilMs: t.number(),
   /** Cumulative milliseconds spent as "it" this round. */
   timeItMs: t.number(),
+  /** Mirror of player#shielded@user:* in Auth0 FGA. */
+  shielded: t.boolean(),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 
@@ -64,5 +69,12 @@ export const TagRoomState = schema({
   scores: t.array(ScoreState),
   mapWidth: t.number(),
   mapHeight: t.number(),
+  /** Auth0 FGA status for the host HUD. */
+  fgaMode: t.string(),
+  fgaChecks: t.number(),
+  fgaAllows: t.number(),
+  fgaDenies: t.number(),
+  fgaWrites: t.number(),
+  fgaLast: t.string(),
 });
 export type TagRoomState = SchemaType<typeof TagRoomState>;

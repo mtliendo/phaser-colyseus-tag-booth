@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <title>Host · Phaser Tag</title>
+    <title>Host · Phaser Tag · Auth0 FGA booth</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
@@ -29,8 +29,10 @@
         </div>
         <div class="lobby-side">
           <h1>Host screen</h1>
-          <p class="muted">Players scan the code on their phones. Start when you have at least two.</p>
+          <p class="muted">Scan to play. Sign in with Google or email + password. Every tag is an Auth0 FGA check.</p>
+          <div class="fga-hud" id="fga-hud-lobby"></div>
           <ul id="player-list" class="player-list"></ul>
+          <div class="rules-panel" data-rules-panel></div>
           <button id="start-btn" class="btn primary" type="button" disabled>Start round</button>
           <p id="lobby-error" class="error" hidden></p>
         </div>
@@ -40,6 +42,8 @@
         <div id="game-container" class="game-container"></div>
         <aside class="hud-side">
           <p class="it-banner" id="it-banner">Waiting…</p>
+          <div class="rules-panel" data-rules-panel></div>
+          <div class="fga-hud" id="fga-hud"></div>
           <ul id="live-list" class="player-list compact"></ul>
         </aside>
       </section>

@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
-import { sanitizeNickname } from "@tag/shared";
+import { BOOTH_AUTH0_DOMAIN, looksLikeHost, sanitizeNickname } from "@tag/shared";
 
 export type AuthIdentity = {
   sub: string;
@@ -27,10 +27,8 @@ function env(name: string): string | undefined {
 }
 
 function issuer(): string {
-  const raw = env("AUTH0_ISSUER") ?? env("AUTH0_DOMAIN");
-  if (!raw) {
-    throw new Error("AUTH0_DOMAIN (or AUTH0_ISSUER) is required");
-  }
+  const fromEnv = env("AUTH0_ISSUER") ?? env("AUTH0_DOMAIN");
+  const raw = looksLikeHost(fromEnv) ? fromEnv : BOOTH_AUTH0_DOMAIN;
   const host = raw.replace(/^https?:\/\//, "").replace(/\/$/, "");
   return `https://${host}/`;
 }

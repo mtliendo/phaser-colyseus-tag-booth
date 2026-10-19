@@ -14,7 +14,7 @@ import { createGame } from "../game/createGame";
 import { attachJoystick, preventPageGestures } from "../game/joystick";
 import { PlayerScene } from "../game/PlayerScene";
 import type { SyncedObstacle, SyncedPlayer } from "../state";
-import { listPlayers } from "../state";
+import { describeRules, listPlayers, type SyncedRules } from "../state";
 
 preventPageGestures();
 
@@ -29,6 +29,7 @@ const joinBtn = must<HTMLButtonElement>("#join-btn");
 const joinError = must("#join-error");
 const itStatus = must("#it-status");
 const joystickEl = must("#joystick");
+const rulesLine = must("#rules-line");
 
 let session = await initAuth();
 renderAuthActions(session, actions);
@@ -121,7 +122,9 @@ function onJoined(room: Room): void {
       remainingMs: number;
       players: Map<string, SyncedPlayer>;
       obstacles: SyncedObstacle[];
+      rules?: SyncedRules;
     };
+    rulesLine.textContent = describeRules(state.rules);
     const players = listPlayers(state);
     const me = state.players.get(room.sessionId);
     scene.setSnapshot(players, [...state.obstacles], room.sessionId);
@@ -134,7 +137,11 @@ function onJoined(room: Room): void {
         itStatus.classList.add("hot");
       } else {
         const it = players.find((p) => p.isIt);
-        itStatus.textContent = it ? `${it.nickname} is IT` : "Get ready";
+        itStatus.textContent = me?.shielded
+          ? "🛡 Shielded — FGA says you can't be tagged"
+          : it
+            ? `${it.nickname} is IT`
+            : "Get ready";
         itStatus.classList.remove("hot");
       }
     } else if (state.phase === "results") {

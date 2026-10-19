@@ -30,4 +30,18 @@ export const MessageType = {
   setNickname: "setNickname",
   /** Extension point: host live rule changes (gated by rules.allowLiveRuleChanges). */
   setRule: "setRule",
+  /** Host flips an Auth0 FGA rule tuple (room#tagging_on / room#no_tagbacks). */
+  setFgaRule: "setFgaRule",
+  /** Host shields / unshields a player (player#shielded@user:*). */
+  setShield: "setShield",
 } as const;
+
+export type SetFgaRuleMessage = {
+  rule: "tagging_on" | "no_tagbacks";
+  on: boolean;
+};
+
+export type SetShieldMessage = {
+  sessionId: string;
+  on: boolean;
+};

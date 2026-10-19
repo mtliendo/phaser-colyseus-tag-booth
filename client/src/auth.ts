@@ -1,5 +1,5 @@
 import { createAuth0Client, type Auth0Client, type User } from "@auth0/auth0-spa-js";
-import { sanitizeNickname } from "@tag/shared";
+import { BOOTH_AUTH0_DOMAIN, looksLikeHost, sanitizeNickname } from "@tag/shared";
 
 const DEV_KEY = "tag:dev-session";
 const GUEST_KEY = "tag:guest-session";
@@ -22,10 +22,13 @@ let ready: Promise<void> | null = null;
 
 function authConfig() {
   return {
-    domain: import.meta.env.VITE_AUTH0_DOMAIN,
+    domain: looksLikeHost(import.meta.env.VITE_AUTH0_DOMAIN)
+      ? import.meta.env.VITE_AUTH0_DOMAIN.trim()
+      : BOOTH_AUTH0_DOMAIN,
     clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
     audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-    connection: import.meta.env.VITE_AUTH0_CONNECTION || "email",
+    // Unset = Universal Login picks (booth: Google + username/password).
+    connection: import.meta.env.VITE_AUTH0_CONNECTION || undefined,
   };
 }
 
@@ -128,6 +131,8 @@ async function ensureAuth0(): Promise<Auth0Client> {
     domain,
     clientId,
     useRefreshTokens: true,
+    // Persist across reloads: Google dev keys can't do silent auth via iframe.
+    cacheLocation: "localstorage",
     authorizationParams: {
       redirect_uri: window.location.origin,
       audience,
@@ -173,6 +178,12 @@ export async function initAuth(): Promise<Session> {
         const returnTo =
           (result.appState as { returnTo?: string } | undefined)?.returnTo ??
           window.location.pathname;
+        const target = new URL(returnTo, window.location.origin);
+        if (target.pathname !== window.location.pathname) {
+          // Callback landed on "/" but the user started on /host or /play: load that page.
+          window.location.replace(target.pathname + target.search);
+          await new Promise(() => undefined);
+        }
         window.history.replaceState({}, document.title, returnTo);
       }
     })();
@@ -211,7 +222,7 @@ export async function login(): Promise<void> {
     authorizationParams: {
       redirect_uri: window.location.origin,
       audience,
-      connection,
+      ...(connection ? { connection } : {}),
       scope: "openid profile email offline_access",
     },
     appState: { returnTo: window.location.pathname + window.location.search },

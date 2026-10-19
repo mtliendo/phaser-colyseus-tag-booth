@@ -1,0 +1,29 @@
+model
+  schema 1.1
+
+# Every person is an Auth0 user id from the JWT `sub`, e.g. user:google-oauth2|1234
+type user
+
+# One Colyseus room = one round of tag.
+type room
+  relations
+    define host: [user]
+    # Exactly one "it" per room. Rewritten on every successful tag.
+    define it: [user]
+    # Live rule tuples the host flips from /host (room:<id>#<rule>@user:*).
+    define tagging_on: [user:*]
+    define no_tagbacks: [user:*]
+    define tagger: it and tagging_on
+    define can_change_rules: host
+
+# A person's seat in a specific room (player:<roomId>.<sub>).
+type player
+  relations
+    define room: [room]
+    define owner: [user]
+    # Host-granted shield: nobody can tag this player.
+    define shielded: [user:*]
+    # Who this player tagged most recently (one tuple per successful tag).
+    define last_tagged: [user]
+    define tagback_blocked: last_tagged and no_tagbacks from room
+    define can_tag: tagger from room but not (shielded or tagback_blocked)

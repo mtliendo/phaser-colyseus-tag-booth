@@ -1,19 +1,74 @@
-# Phaser Colyseus Tag
+# Phaser Colyseus Tag — ATO booth build
 
-A reusable multiplayer **tag** starter: phones are controllers, a laptop is the
-host arena, and a [Colyseus](https://colyseus.io) server owns the game. The
-client is **Vite + vanilla TypeScript + Phaser 4** (never Next.js). Auth is
-**Auth0 passwordless**, with an env-flag **guest mode** so deployed previews
-can be played without login (Auth0 code stays intact). This repo is Focus
-Otter's personal starter — another agent will later fork it for a conference
-talk and add [OpenFGA](https://openfga.dev) rule checks plus host controls
-that change rules mid-game.
+Booth copy of [phaser-colyseus-tag](https://github.com/mtliendo/phaser-colyseus-tag)
+with **Auth0 login** (Google or email + password) and **Auth0 FGA** deciding
+every tag. The host flips rules mid-round by writing FGA tuples. The starter's
+own deploys are untouched.
+
+- Client: https://phaser-colyseus-tag-booth.vercel.app (laptop → `/host`, phones scan the QR)
+- Server: https://tag-booth-server-production.up.railway.app (`/health` shows the FGA mode + model id)
 
 ```
 pnpm dev          # server :2567 + client :5173
-# laptop  → http://localhost:5173/host
-# phones  → scan the QR (or /play?room=<id>)
 ```
+
+## Auth0 FGA
+
+Model: [`server/fga/model.fga`](server/fga/model.fga) (JSON in `server/fga/model.json`,
+regenerate with `fga model transform --file server/fga/model.fga > server/fga/model.json`).
+
+```
+type user                      # user:<Auth0 sub from the JWT>
+type room                      # room:<colyseus roomId>
+  host, it                     # [user]
+  tagging_on, no_tagbacks      # [user:*]  ← live rule tuples
+  tagger = it and tagging_on
+  can_change_rules = host
+type player                    # player:<roomId>.<sub>
+  room, owner, shielded [user:*], last_tagged [user]
+  tagback_blocked = last_tagged and no_tagbacks from room
+  can_tag = tagger from room but not (shielded or tagback_blocked)
+```
+
+How the server uses it ([`server/src/fga/`](server/src/fga), [`canTag()`](server/src/rules/canTag.ts)):
+
+- **Check** `user:<tagger> can_tag player:<room>.<target>`, only when two players are
+  within 2.5× tag radius. Movement never hits FGA. Results are cached per rule
+  epoch, with a global 15 rps token bucket (trial limit is 20 rps). No ListObjects/ListUsers.
+- **Writes**: host + default rule on room create, players batched on join,
+  one transactional write per tag (move `it`, set `last_tagged`), one per rule
+  flip or shield. All of a room's tuples are deleted when the room closes.
+- **Host controls** on `/host`: Tagging on/off, No tag-backs, Speed boost, and a 🛡
+  shield per player. Rule changes need `room#can_change_rules` (host only).
+- **Modes** (shown on `/host` and `/health`): `auth0-fga` when `FGA_STORE_ID` +
+  `FGA_CLIENT_ID` + `FGA_CLIENT_SECRET` are set; `openfga` for a local OpenFGA
+  (`FGA_API_URL` + `FGA_STORE_ID`); otherwise `local`, which evaluates the same
+  rules in memory so the booth still runs without a store.
+- On boot the server reuses the store's latest model if it matches
+  `model.json`, else writes a new model version. Pin `FGA_MODEL_ID` to skip that.
+
+| Server env | Value |
+| --- | --- |
+| `FGA_API_URL` | `https://api.us1.fga.dev` (default) |
+| `FGA_STORE_ID` | from dashboard.fga.dev |
+| `FGA_CLIENT_ID` / `FGA_CLIENT_SECRET` | store client credential (Write + Read/Query + Write models) |
+| `FGA_API_TOKEN_ISSUER` | `auth.fga.dev` (default; verified for US stores) |
+| `FGA_API_AUDIENCE` | `https://api.us1.fga.dev/` (default) |
+| `FGA_MODEL_ID` | optional pin |
+
+## Booth sizing
+
+`maxClients = 64` (about 60 phones + host). The map is 1920×1080 (2× the
+starter each way) with extra obstacles. Every push to `main` redeploys Railway
+and drops live rooms, so **freeze deploys during the booth**.
+
+---
+
+_Starter docs below. Booth differences: login is on (`AUTH_MODE=auth0`,
+`VITE_AUTH_MODE=auth0`), the SPA is `Phaser Tag Booth (ATO)`
+(`WgR4kN6dBohfBSrbeSQ9Ky0X3QrIRXnt`) with Google + Username-Password enabled and
+email passwordless off, and `VITE_AUTH0_CONNECTION` is unset so Universal Login
+shows both options._
 
 ## What it is
 
