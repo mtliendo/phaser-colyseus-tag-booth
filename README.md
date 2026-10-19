@@ -6,7 +6,7 @@ every tag. The host flips rules mid-round by writing FGA tuples. The starter's
 own deploys are untouched.
 
 - Client: https://phaser-colyseus-tag-booth.vercel.app (laptop → `/host`, phones scan the QR)
-- Server: https://phaser-colyseus-tag-booth.up.railway.app (`/health` shows the FGA mode + model id)
+- Server: https://tag-booth-server-production.up.railway.app (`/health` shows the FGA mode + model id)
 
 ```
 pnpm dev          # server :2567 + client :5173
