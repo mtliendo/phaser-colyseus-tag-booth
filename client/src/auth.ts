@@ -1,5 +1,5 @@
 import { createAuth0Client, type Auth0Client, type User } from "@auth0/auth0-spa-js";
-import { sanitizeNickname } from "@tag/shared";
+import { BOOTH_AUTH0_DOMAIN, looksLikeHost, sanitizeNickname } from "@tag/shared";
 
 const DEV_KEY = "tag:dev-session";
 const GUEST_KEY = "tag:guest-session";
@@ -22,7 +22,9 @@ let ready: Promise<void> | null = null;
 
 function authConfig() {
   return {
-    domain: import.meta.env.VITE_AUTH0_DOMAIN,
+    domain: looksLikeHost(import.meta.env.VITE_AUTH0_DOMAIN)
+      ? import.meta.env.VITE_AUTH0_DOMAIN.trim()
+      : BOOTH_AUTH0_DOMAIN,
     clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
     audience: import.meta.env.VITE_AUTH0_AUDIENCE,
     // Unset = Universal Login picks (booth: Google + username/password).

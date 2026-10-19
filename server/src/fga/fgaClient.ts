@@ -29,7 +29,9 @@ export function fgaMode(): FgaMode {
   if (env("FGA_MODE") === "local") return "local";
   if (!env("FGA_STORE_ID")) return "local";
   if (env("FGA_CLIENT_ID") && env("FGA_CLIENT_SECRET")) return "auth0-fga";
-  if (env("FGA_API_URL")) return "openfga";
+  // A credential-less remote only makes sense for a self-hosted OpenFGA, not Auth0 FGA.
+  const url = env("FGA_API_URL");
+  if (url && !/\.fga\.dev/.test(url)) return "openfga";
   return "local";
 }
 
@@ -76,9 +78,12 @@ function sameModel(a: unknown, b: unknown): boolean {
  * Connect once. Uses FGA_MODEL_ID when pinned; otherwise reuses the latest
  * model if it matches fga/model.json, else writes a new model version.
  */
+let retryAfter = 0;
 export function initFga(): Promise<void> {
   if (fgaMode() === "local") return Promise.resolve();
   if (ready) return ready;
+  // After a failed connect, don't hammer the token endpoint on every write.
+  if (Date.now() < retryAfter) return Promise.resolve();
   ready = (async () => {
     try {
       const c = buildClient();
@@ -112,6 +117,7 @@ export function initFga(): Promise<void> {
       console.error(`[fga] init failed (falling back to local rules): ${lastError}`);
       client = null;
       ready = null;
+      retryAfter = Date.now() + 30_000;
     }
   })();
   return ready;
