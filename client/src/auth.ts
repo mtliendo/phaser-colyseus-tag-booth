@@ -178,6 +178,12 @@ export async function initAuth(): Promise<Session> {
         const returnTo =
           (result.appState as { returnTo?: string } | undefined)?.returnTo ??
           window.location.pathname;
+        const target = new URL(returnTo, window.location.origin);
+        if (target.pathname !== window.location.pathname) {
+          // Callback landed on "/" but the user started on /host or /play: load that page.
+          window.location.replace(target.pathname + target.search);
+          await new Promise(() => undefined);
+        }
         window.history.replaceState({}, document.title, returnTo);
       }
     })();
