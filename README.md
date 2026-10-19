@@ -52,7 +52,7 @@ How the server uses it ([`server/src/fga/`](server/src/fga), [`canTag()`](server
 | `FGA_API_URL` | `https://api.us1.fga.dev` (default) |
 | `FGA_STORE_ID` | from dashboard.fga.dev |
 | `FGA_CLIENT_ID` / `FGA_CLIENT_SECRET` | store client credential (Write + Read/Query + Write models) |
-| `FGA_API_TOKEN_ISSUER` | `auth.fga.dev` (default) |
+| `FGA_API_TOKEN_ISSUER` | `auth.fga.dev` (default; verified for US stores) |
 | `FGA_API_AUDIENCE` | `https://api.us1.fga.dev/` (default) |
 | `FGA_MODEL_ID` | optional pin |
 

@@ -84,6 +84,8 @@ export function initFga(): Promise<void> {
       const c = buildClient();
       const pinned = env("FGA_MODEL_ID");
       if (pinned) {
+        // Probe auth + model once so /health reflects reality.
+        await c.readAuthorizationModel({ authorizationModelId: pinned });
         modelId = pinned;
       } else {
         const wanted = JSON.parse(readFileSync(MODEL_PATH, "utf8"));
