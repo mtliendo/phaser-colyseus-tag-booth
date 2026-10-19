@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <div class="page page-host">
+    <div class="page page-host booth-page">
       <header class="topbar">
         <a class="brand" href="/">TAG</a>
         <div class="topbar-meta">
@@ -21,20 +21,51 @@
         <nav class="topbar-actions" id="auth-actions"></nav>
       </header>
 
-      <section id="lobby" class="host-lobby">
-        <div class="qr-card">
-          <img id="qr" alt="Join QR code" />
-          <p class="room-id">Room <strong id="room-id">—</strong></p>
-          <p class="join-url" id="join-url"></p>
+      <section id="lobby" class="host-lobby booth">
+        <div class="booth-hero">
+          <p class="eyebrow"><span class="pill">Auth0 FGA</span> built on <span class="pill purple">OpenFGA</span> · the open-source CNCF project</p>
+          <h1 class="hero-title">Auth0 <span class="heart">❤</span> Open Source</h1>
+          <p class="hero-sub">A multiplayer game of tag where <em>every tag is a real authorization check.</em></p>
+          <div class="sim-row">
+            <div class="sim-wrap">
+              <canvas id="sim" width="800" height="460"></canvas>
+              <span class="demo-tag">Demo preview</span>
+            </div>
+            <div class="sim-side">
+              <div class="ticker-head"><span class="live-dot"></span> FGA checks</div>
+              <ul id="ticker" class="ticker"></ul>
+            </div>
+          </div>
+          <pre class="model-snippet"><span class="c"># server/fga/model.fga</span>
+<span class="k">type</span> player
+  <span class="k">relations</span>
+    <span class="k">define</span> <span class="r">can_tag</span>: tagger <span class="k">from</span> room <span class="k">but not</span> (shielded <span class="k">or</span> tagback_blocked)</pre>
+          <div class="talk-callout">
+            <span class="talk-kicker">Catch my talk tomorrow</span>
+            <span class="talk-title">“Who Authorized That?”</span>
+            <span class="talk-when">Tue Oct 20 · 12:00 PM · Room 301A</span>
+            <span class="talk-line">Play live with the audience — a Lego set goes to the winner.</span>
+          </div>
         </div>
-        <div class="lobby-side">
-          <h1>Host screen</h1>
-          <p class="muted">Scan to play. Every tag is an Auth0 FGA check.</p>
-          <div class="fga-hud" id="fga-hud-lobby"></div>
-          <ul id="player-list" class="player-list"></ul>
-          <div class="rules-panel" data-rules-panel></div>
-          <button id="start-btn" class="btn primary" type="button" disabled>Start round</button>
-          <p id="lobby-error" class="error" hidden></p>
+        <div class="booth-side">
+          <div class="qr-card">
+            <p class="qr-title">Scan to play</p>
+            <img id="qr" alt="Join QR code" />
+            <p class="room-id">Room <strong id="room-id">—</strong></p>
+            <p class="join-url" id="join-url"></p>
+          </div>
+          <ol class="howto">
+            <li><b>1</b> Scan the code</li>
+            <li><b>2</b> Pick a nickname</li>
+            <li><b>3</b> Tag or get tagged</li>
+          </ol>
+          <div class="host-panel">
+            <div class="fga-hud" id="fga-hud-lobby"></div>
+            <ul id="player-list" class="player-list"></ul>
+            <div class="rules-panel" data-rules-panel></div>
+            <button id="start-btn" class="btn primary" type="button" disabled>Start round</button>
+            <p id="lobby-error" class="error" hidden></p>
+          </div>
         </div>
       </section>
 
@@ -44,7 +75,14 @@
           <p class="it-banner" id="it-banner">Waiting…</p>
           <div class="rules-panel" data-rules-panel></div>
           <div class="fga-hud" id="fga-hud"></div>
+          <div class="ticker-head"><span class="live-dot"></span> Live FGA decisions</div>
+          <ul id="live-ticker" class="ticker compact"></ul>
           <ul id="live-list" class="player-list compact"></ul>
+          <div class="talk-callout compact">
+            <span class="talk-kicker">Catch my talk tomorrow</span>
+            <span class="talk-title">“Who Authorized That?”</span>
+            <span class="talk-when">Tue Oct 20 · 12:00 PM · Room 301A</span>
+          </div>
         </aside>
       </section>
 

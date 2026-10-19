@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { startSim } from "./sim";
 import type { Room } from "@colyseus/sdk";
 import { displayName, guestIdFromSession, initAuth, isGuestMode, login, renderAuthActions } from "../auth";
 import { createHostRoom, formatClock } from "../colyseus";
@@ -32,6 +33,10 @@ const itBanner = must("#it-banner");
 const scoreboard = must("#scoreboard");
 const rulesPanels = [...document.querySelectorAll<HTMLElement>("[data-rules-panel]")];
 const fgaHuds = [must("#fga-hud"), must("#fga-hud-lobby")];
+
+startSim(must<HTMLCanvasElement>("#sim"), must("#ticker"), () => !lobbyEl.hidden);
+const liveTicker = must("#live-ticker");
+let lastFga = "";
 
 const session = await initAuth();
 renderAuthActions(session, actions);
@@ -128,21 +133,35 @@ function renderRules(rules: SyncedRules | undefined): void {
   }
 }
 
+let lastFgaSig = "";
 function renderFga(state: SyncedState): void {
-  for (const hud of fgaHuds) {
-    hud.replaceChildren();
-    const mode = document.createElement("div");
-    mode.innerHTML = `<strong>Auth0 FGA</strong> · ${escapeHtml(state.fgaMode || "…")}`;
-    const counts = document.createElement("div");
-    counts.textContent = `${state.fgaChecks ?? 0} checks · ${state.fgaAllows ?? 0} allow · ${state.fgaDenies ?? 0} deny · ${state.fgaWrites ?? 0} tuple writes`;
-    hud.append(mode, counts);
-    if (state.fgaLast) {
-      const last = document.createElement("div");
-      last.className = state.fgaLast.includes("DENY") ? "deny" : "allow";
-      last.textContent = state.fgaLast;
-      hud.append(last);
+  const sig = [state.fgaMode, state.fgaChecks, state.fgaAllows, state.fgaDenies, state.fgaWrites, state.fgaLast].join("|");
+  if (sig !== lastFgaSig) {
+    lastFgaSig = sig;
+    for (const hud of fgaHuds) {
+      hud.innerHTML =
+        `<div class="fga-mode"><strong>Auth0 FGA</strong> · ${escapeHtml(state.fgaMode || "…")}</div>` +
+        `<div class="stats">` +
+        stat(state.fgaChecks, "checks") + stat(state.fgaAllows, "allowed", "allow") +
+        stat(state.fgaDenies, "denied", "deny") + stat(state.fgaWrites, "tuple writes") +
+        `</div>` +
+        (state.fgaLast
+          ? `<div class="last ${state.fgaLast.includes("DENY") ? "deny" : "allow"}">${escapeHtml(state.fgaLast)}</div>`
+          : "");
     }
   }
+  if (state.fgaLast && state.fgaLast !== lastFga) {
+    lastFga = state.fgaLast;
+    const li = document.createElement("li");
+    li.className = state.fgaLast.includes("DENY") ? "deny" : "allow";
+    li.textContent = state.fgaLast;
+    liveTicker.prepend(li);
+    while (liveTicker.children.length > 6) liveTicker.lastElementChild?.remove();
+  }
+}
+
+function stat(n: number | undefined, label: string, cls = ""): string {
+  return `<div class="stat ${cls}"><b>${n ?? 0}</b><span>${label}</span></div>`;
 }
 
 function escapeHtml(value: string): string {
@@ -164,6 +183,7 @@ room.onStateChange(() => {
   renderPlayerList(playerList, players);
   renderPlayerList(liveList, players);
   startBtn.disabled = players.filter((p) => p.connected).length < 2;
+  lobbyEl.classList.toggle("has-players", players.length > 0);
 
   if (state.phase === "lobby") {
     lobbyEl.hidden = false;
