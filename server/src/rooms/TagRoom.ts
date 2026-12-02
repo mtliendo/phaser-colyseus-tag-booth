@@ -48,6 +48,7 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
   state = new TagRoomState();
 
   private occupants = new Map<string, Occupant>();
+  private hostAuthSub: string | null = null;
   private colorCursor = 0;
   private fga!: RoomFga;
 
@@ -113,12 +114,19 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
     const role = options?.role === "host" ? "host" : "player";
 
     if (role === "host") {
+      if (this.hostAuthSub !== null && this.hostAuthSub !== auth.sub) {
+        throw new ServerError(403, "Only the original host can reclaim this room");
+      }
+      if (this.hostAuthSub === null && this.state.players.size > 0) {
+        throw new ServerError(403, "Only the original host can claim this room");
+      }
       if (this.state.hostSessionId && this.state.hostSessionId !== client.sessionId) {
         const existing = this.clients.find((c) => c.sessionId === this.state.hostSessionId);
         if (existing) {
           throw new ServerError(409, "This room already has a host");
         }
       }
+      this.hostAuthSub = auth.sub;
       this.state.hostSessionId = client.sessionId;
       this.occupants.set(client.sessionId, { role: "host", authSub: auth.sub, input: { dx: 0, dy: 0 } });
       this.fga.addHost(auth.sub);
@@ -220,14 +228,25 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
   }
 
   private onStart(client: Client): void {
-    if (client.sessionId !== this.state.hostSessionId) {
-      throw new ServerError(403, "Only the host can start the round");
+    const occupant = this.occupants.get(client.sessionId);
+    if (
+      client.sessionId !== this.state.hostSessionId ||
+      !occupant ||
+      occupant.role !== "host" ||
+      occupant.authSub !== this.hostAuthSub
+    ) {
+      client.send("ruleError", { message: "Only the host can start the round" });
+      return;
     }
     if (this.state.phase !== RoomPhase.lobby) {
-      throw new ServerError(409, "Round already started");
+      client.send("ruleError", { message: "Round already started" });
+      return;
     }
     if (this.connectedPlayerCount() < this.state.rules.minPlayersToStart) {
-      throw new ServerError(400, `Need at least ${this.state.rules.minPlayersToStart} players`);
+      client.send("ruleError", {
+        message: `Need at least ${this.state.rules.minPlayersToStart} players`,
+      });
+      return;
     }
 
     this.state.scores.clear();
@@ -303,7 +322,12 @@ export class TagRoom extends Room<{ state: TagRoomState }> {
   /** Host session + FGA `can_change_rules` on the room. */
   private async authorizeHost(client: Client): Promise<boolean> {
     const occupant = this.occupants.get(client.sessionId);
-    if (client.sessionId !== this.state.hostSessionId || !occupant) {
+    if (
+      client.sessionId !== this.state.hostSessionId ||
+      !occupant ||
+      occupant.role !== "host" ||
+      occupant.authSub !== this.hostAuthSub
+    ) {
       client.send("ruleError", { message: "Only the host can change rules" });
       return false;
     }

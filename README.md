@@ -66,9 +66,9 @@ and drops live rooms, so **freeze deploys during the booth**.
 
 _Starter docs below. Booth differences: login is on (`AUTH_MODE=auth0`,
 `VITE_AUTH_MODE=auth0`), the SPA is `Phaser Tag Booth (ATO)`
-(`WgR4kN6dBohfBSrbeSQ9Ky0X3QrIRXnt`) with Google + Username-Password enabled and
-email passwordless off, and `VITE_AUTH0_CONNECTION` is unset so Universal Login
-shows both options._
+(`aV126ukiPuU4I27XsK0Sc2yl1WgfIR26`) on `demo-showcase.us.auth0.com` with Google +
+Username-Password enabled and email passwordless off, and `VITE_AUTH0_CONNECTION`
+is unset so Universal Login shows both options._
 
 ## What it is
 
@@ -228,6 +228,15 @@ Local Vite still has a **Dev guest** button and `?devName=Alice` /
 | `NODE_ENV` | `production` disables the `dev:` token path unless guest mode is on |
 
 ## Auth0 setup
+
+### Auth0 Dashboard (recommended)
+
+1. **Applications → Applications → + Create Application** → name it `Phaser Tag Booth (ATO)`, select **Single Page Web Applications**, click **Create**.
+2. On the **Settings** tab, add `http://localhost:5173`, `https://<your-app>.vercel.app`, and `https://<your-app>-*.vercel.app` to **Allowed Callback URLs**, **Allowed Logout URLs**, **Allowed Web Origins**, and **Allowed Origins (CORS)**, then save.
+3. On the **Connections** tab, enable **Username-Password-Authentication** and **google-oauth2** (leave email passwordless off).
+4. **Applications → APIs → + Create API** → name `Phaser Colyseus Tag API`, Identifier `https://tag.phaser.game`, Signing Algorithm `RS256`, and enable **Allow Offline Access**.
+
+### Auth0 CLI alternative
 
 This starter already has a tenant app + API on Focus Otter's Auth0 tenant.
 Recreate them on a new tenant like this (Auth0 CLI, **not** the Auth0 MCP):
