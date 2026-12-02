@@ -100,6 +100,7 @@ export function attachKeyboard(onChange: (axis: Axis) => void): () => void {
   };
 
   const down = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isEditableTarget(event.target)) return;
     if (!(event.code in KEY_VECTORS)) return;
     event.preventDefault();
