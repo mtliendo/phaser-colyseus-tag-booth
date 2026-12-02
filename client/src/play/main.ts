@@ -11,7 +11,7 @@ import {
 import { NICKNAME_MAX } from "@tag/shared";
 import { formatClock, joinPlayerRoom } from "../colyseus";
 import { createGame } from "../game/createGame";
-import { attachJoystick, preventPageGestures } from "../game/joystick";
+import { attachJoystick, attachKeyboard, preventPageGestures, type Axis } from "../game/joystick";
 import { PlayerScene } from "../game/PlayerScene";
 import type { SyncedObstacle, SyncedPlayer } from "../state";
 import { describeRules, listPlayers, type SyncedRules } from "../state";
@@ -98,13 +98,19 @@ function onJoined(room: Room): void {
 
   const scene = new PlayerScene();
   const game = createGame("game-container", scene, undefined, true);
-  let axis = { dx: 0, dy: 0 };
-  attachJoystick(joystickEl, (next) => {
-    axis = next;
+  let joystickAxis: Axis = { dx: 0, dy: 0 };
+  let keyboardAxis: Axis = { dx: 0, dy: 0 };
+  const detachJoystick = attachJoystick(joystickEl, (next) => {
+    joystickAxis = next;
+  });
+  const detachKeyboard = attachKeyboard((next) => {
+    keyboardAxis = next;
   });
 
   const sendInput = () => {
     if ((room.state as { phase?: string }).phase === "playing") {
+      const axis =
+        joystickAxis.dx !== 0 || joystickAxis.dy !== 0 ? joystickAxis : keyboardAxis;
       room.send("input", axis);
     }
   };
@@ -112,6 +118,8 @@ function onJoined(room: Room): void {
 
   room.onLeave(() => {
     window.clearInterval(inputTimer);
+    detachJoystick();
+    detachKeyboard();
     game.destroy(true);
     statusEl.textContent = "Disconnected";
   });

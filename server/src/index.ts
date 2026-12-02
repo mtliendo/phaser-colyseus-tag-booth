@@ -12,15 +12,25 @@ const port = Number(process.env.PORT ?? 2567);
  */
 const gameServer = new Server({
   express(app) {
-    app.get("/health", (_req: unknown, res: { status: (code: number) => { json: (body: unknown) => void } }) => {
-      res.status(200).json({
-        ok: true,
-        service: "phaser-colyseus-tag-booth",
-        phase: "spike",
-        authMode: authMode(),
-        fga: (({ mode, modelId, ready, error }) => ({ mode, modelId, ready, error }))(fgaStatus()),
-      });
-    });
+    app.get(
+      "/health",
+      (
+        _req: unknown,
+        res: {
+          setHeader: (name: string, value: string) => void;
+          status: (code: number) => { json: (body: unknown) => void };
+        },
+      ) => {
+        res.setHeader("Cache-Control", "no-store");
+        res.status(200).json({
+          ok: true,
+          service: "phaser-colyseus-tag-booth",
+          phase: "spike",
+          authMode: authMode(),
+          fga: (({ mode, modelId, ready, error }) => ({ mode, modelId, ready, error }))(fgaStatus()),
+        });
+      },
+    );
   },
 });
 
